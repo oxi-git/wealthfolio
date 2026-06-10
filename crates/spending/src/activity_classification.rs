@@ -86,7 +86,9 @@ pub(crate) fn classify_activity_for_aggregation(
                 return SpendingClassification::InternalTransfer;
             }
             return match (account_type, activity_type) {
-                (account_types::CASH, "TRANSFER_OUT") => SpendingClassification::Saving,
+                (account_types::CASH | account_types::SAVINGS_SUBACCOUNT, "TRANSFER_OUT") => {
+                    SpendingClassification::Saving
+                }
                 _ => SpendingClassification::InternalTransfer,
             };
         }
@@ -103,7 +105,7 @@ pub(crate) fn classify_activity(activity: &Activity, account_type: &str) -> Spen
     }
 
     match account_type {
-        account_types::CASH => match activity_type {
+        account_types::CASH | account_types::SAVINGS_SUBACCOUNT => match activity_type {
             "DEPOSIT" | "TRANSFER_IN" | "INTEREST" => SpendingClassification::Income,
             "WITHDRAWAL" | "TRANSFER_OUT" | "FEE" | "TAX" => SpendingClassification::Expense,
             "CREDIT" if activity.subtype.as_deref() == Some("BONUS") => {

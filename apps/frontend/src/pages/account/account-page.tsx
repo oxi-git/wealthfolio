@@ -100,6 +100,7 @@ type AccountDetailTab = "holdings" | "snapshots";
 const accountTypeIcons: Record<AccountType, Icon> = {
   SECURITIES: Icons.Briefcase,
   CASH: Icons.DollarSign,
+  SAVINGS_SUBACCOUNT: Icons.DollarSign,
   CREDIT_CARD: Icons.CreditCard,
   CRYPTOCURRENCY: Icons.Bitcoin,
 };

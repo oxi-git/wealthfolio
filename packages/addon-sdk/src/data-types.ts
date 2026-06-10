@@ -134,6 +134,7 @@ export const AccountType = {
   CASH: 'CASH',
   CREDIT_CARD: 'CREDIT_CARD',
   CRYPTOCURRENCY: 'CRYPTOCURRENCY',
+  SAVINGS_SUBACCOUNT: 'SAVINGS_SUBACCOUNT',
 } as const;
 
 export type AccountType = (typeof AccountType)[keyof typeof AccountType];

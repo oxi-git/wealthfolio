@@ -50,6 +50,7 @@ const accountTypes: ResponsiveSelectOption[] = [
   { label: "Cash", value: "CASH" },
   { label: "Credit Card", value: "CREDIT_CARD" },
   { label: "Crypto", value: "CRYPTOCURRENCY" },
+  { label: "Savings sub-account", value: "SAVINGS_SUBACCOUNT" },
 ];
 
 // Input type (what the form receives)

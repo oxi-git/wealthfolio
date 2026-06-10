@@ -7,6 +7,8 @@ pub mod account_types {
     pub const CASH: &str = "CASH";
     pub const CREDIT_CARD: &str = "CREDIT_CARD";
     pub const CRYPTOCURRENCY: &str = "CRYPTOCURRENCY";
+    /// Intra-bank savings sub-account ("salvadanaio"). Cash-like; typically has a parent.
+    pub const SAVINGS_SUBACCOUNT: &str = "SAVINGS_SUBACCOUNT";
 }
 
 /// Product surfaces that decide account eligibility.
@@ -49,6 +51,7 @@ pub fn default_group_for_account_type(account_type: &str) -> &'static str {
         account_types::CASH => "Cash",
         account_types::CREDIT_CARD => "Credit Cards",
         account_types::CRYPTOCURRENCY => "Crypto",
+        account_types::SAVINGS_SUBACCOUNT => "Cash",
         _ => "Investments",
     }
 }
@@ -58,7 +61,9 @@ pub fn account_supports_purpose(account_type: &str, purpose: AccountPurpose) -> 
         AccountPurpose::Spending => {
             matches!(
                 account_type,
-                account_types::CASH | account_types::CREDIT_CARD
+                account_types::CASH
+                    | account_types::CREDIT_CARD
+                    | account_types::SAVINGS_SUBACCOUNT
             )
         }
         AccountPurpose::Performance
@@ -78,6 +83,7 @@ pub fn account_supports_purpose(account_type: &str, purpose: AccountPurpose) -> 
                     | account_types::CASH
                     | account_types::CREDIT_CARD
                     | account_types::CRYPTOCURRENCY
+                    | account_types::SAVINGS_SUBACCOUNT
             )
         }
     }
@@ -173,6 +179,20 @@ mod tests {
         assert!(!capabilities.income);
         assert!(!capabilities.goal_funding);
         assert!(!capabilities.contribution_limits);
+    }
+
+    #[test]
+    fn savings_subaccount_is_cash_like_for_spending_and_net_worth_only() {
+        let t = account_types::SAVINGS_SUBACCOUNT;
+        assert_eq!(default_group_for_account_type(t), "Cash");
+        assert!(is_spending_account_type(t));
+        assert!(account_supports_purpose(t, AccountPurpose::Spending));
+        assert!(account_supports_purpose(t, AccountPurpose::NetWorth));
+        // A savings sub-account is cash-like, not an investment report account.
+        assert!(!account_supports_purpose(t, AccountPurpose::Performance));
+        assert!(!account_supports_purpose(t, AccountPurpose::Holdings));
+        assert!(!account_supports_purpose(t, AccountPurpose::Income));
+        assert!(!is_liability_account_type(t));
     }
 
     #[test]

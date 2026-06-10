@@ -45,6 +45,7 @@ export const AccountType = {
   CASH: "CASH",
   CREDIT_CARD: "CREDIT_CARD",
   CRYPTOCURRENCY: "CRYPTOCURRENCY",
+  SAVINGS_SUBACCOUNT: "SAVINGS_SUBACCOUNT",
 } as const;
 
 export type AccountType = (typeof AccountType)[keyof typeof AccountType];
@@ -73,7 +74,11 @@ export interface AccountCapabilities {
 }
 
 const ACCOUNT_PURPOSE_TYPES = {
-  [AccountPurpose.SPENDING]: [AccountType.CASH, AccountType.CREDIT_CARD],
+  [AccountPurpose.SPENDING]: [
+    AccountType.CASH,
+    AccountType.CREDIT_CARD,
+    AccountType.SAVINGS_SUBACCOUNT,
+  ],
   [AccountPurpose.PERFORMANCE]: [
     AccountType.SECURITIES,
     AccountType.CASH,
@@ -96,6 +101,7 @@ const ACCOUNT_PURPOSE_TYPES = {
     AccountType.CASH,
     AccountType.CREDIT_CARD,
     AccountType.CRYPTOCURRENCY,
+    AccountType.SAVINGS_SUBACCOUNT,
   ],
 } as const satisfies Record<AccountPurpose, readonly AccountType[]>;
 
@@ -150,6 +156,7 @@ export const accountTypeSchema = z.enum([
   AccountType.CASH,
   AccountType.CREDIT_CARD,
   AccountType.CRYPTOCURRENCY,
+  AccountType.SAVINGS_SUBACCOUNT,
 ]);
 
 /**
@@ -165,6 +172,8 @@ export function defaultGroupForAccountType(accountType: AccountType): string {
       return "Credit Cards";
     case AccountType.CRYPTOCURRENCY:
       return "Crypto";
+    case AccountType.SAVINGS_SUBACCOUNT:
+      return "Cash";
     default:
       return "Investments";
   }
@@ -597,6 +606,7 @@ export const HOLDING_GROUP_DISPLAY_NAMES: Record<string, string> = {
   [AccountType.SECURITIES]: "Investments",
   [AccountType.CRYPTOCURRENCY]: "Investments",
   [AccountType.CASH]: "Cash",
+  [AccountType.SAVINGS_SUBACCOUNT]: "Cash",
   [AccountType.CREDIT_CARD]: "Liabilities",
 };
 

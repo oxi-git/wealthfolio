@@ -18,6 +18,11 @@ const accountTypeConfig: Record<AccountType, { icon: Icon; bgClass: string; icon
     bgClass: "bg-green-500/10",
     iconClass: "text-green-500",
   },
+  SAVINGS_SUBACCOUNT: {
+    icon: Icons.DollarSign,
+    bgClass: "bg-green-500/10",
+    iconClass: "text-green-500",
+  },
   CREDIT_CARD: {
     icon: Icons.CreditCard,
     bgClass: "bg-rose-500/10",
