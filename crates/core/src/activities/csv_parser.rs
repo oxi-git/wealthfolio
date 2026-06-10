@@ -286,11 +286,6 @@ fn parse_csv_content(
     errors: &mut Vec<ParseError>,
 ) -> Result<(Vec<String>, Vec<Vec<String>>)> {
     let quote_byte = config.quote_byte();
-    let skip_top = config.top_skip();
-    let skip_bottom = config.bottom_skip();
-    let skip_empty = config.skip_empty();
-    let has_header = config.has_header();
-    let header_index = config.header_index();
 
     // Build CSV reader
     let mut reader = ReaderBuilder::new()
@@ -319,9 +314,27 @@ fn parse_csv_content(
         }
     }
 
+    process_records(all_records, config, errors)
+}
+
+/// Applies skip/header/normalization logic to raw stringly-typed records.
+///
+/// Shared by CSV parsing and spreadsheet (XLS/XLSX) parsing so the downstream
+/// import-mapping flow is identical regardless of the source file format.
+pub(super) fn process_records(
+    all_records: Vec<Vec<String>>,
+    config: &ParseConfig,
+    errors: &mut Vec<ParseError>,
+) -> Result<(Vec<String>, Vec<Vec<String>>)> {
+    let skip_top = config.top_skip();
+    let skip_bottom = config.bottom_skip();
+    let skip_empty = config.skip_empty();
+    let has_header = config.has_header();
+    let header_index = config.header_index();
+
     if all_records.is_empty() {
         return Err(Error::Validation(ValidationError::InvalidInput(
-            "CSV file is empty or contains no valid records".to_string(),
+            "File is empty or contains no valid records".to_string(),
         )));
     }
 

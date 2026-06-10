@@ -430,6 +430,52 @@ async fn parse_csv_endpoint(
     Ok(Json(result))
 }
 
+async fn parse_xlsx_endpoint(
+    State(_state): State<Arc<AppState>>,
+    mut multipart: Multipart,
+) -> ApiResult<Json<ParsedCsvResult>> {
+    let mut file_content: Option<Vec<u8>> = None;
+    let mut config = ParseConfig::default();
+
+    while let Some(field) = multipart.next_field().await.map_err(|e| {
+        crate::error::ApiError::BadRequest(format!("Failed to read multipart field: {}", e))
+    })? {
+        let name = field.name().unwrap_or("").to_string();
+        match name.as_str() {
+            "file" => {
+                file_content = Some(
+                    field
+                        .bytes()
+                        .await
+                        .map_err(|e| {
+                            crate::error::ApiError::BadRequest(format!(
+                                "Failed to read file content: {}",
+                                e
+                            ))
+                        })?
+                        .to_vec(),
+                );
+            }
+            "config" => {
+                let config_bytes = field.bytes().await.map_err(|e| {
+                    crate::error::ApiError::BadRequest(format!("Failed to read config: {}", e))
+                })?;
+                config = serde_json::from_slice(&config_bytes).map_err(|e| {
+                    crate::error::ApiError::BadRequest(format!("Invalid config JSON: {}", e))
+                })?;
+            }
+            _ => {}
+        }
+    }
+
+    let content = file_content.ok_or_else(|| {
+        crate::error::ApiError::BadRequest("Missing file in multipart request".to_string())
+    })?;
+
+    let result = wealthfolio_core::activities::parse_xlsx(&content, &config)?;
+    Ok(Json(result))
+}
+
 pub fn router() -> Router<Arc<AppState>> {
     Router::new()
         .route("/activities/search", post(search_activities))
@@ -457,6 +503,7 @@ pub fn router() -> Router<Arc<AppState>> {
         )
         .route("/activities/import", post(import_activities))
         .route("/activities/import/parse", post(parse_csv_endpoint))
+        .route("/activities/import/parse-xlsx", post(parse_xlsx_endpoint))
         .route(
             "/activities/import/mapping",
             get(get_account_import_mapping).post(save_account_import_mapping),

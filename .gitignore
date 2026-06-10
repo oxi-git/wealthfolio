@@ -100,3 +100,6 @@ apps/tauri/db/
 tasks
 **/*.local.md
 wealthfolio.db
+
+# Local dev server runtime (SQLite DB, etc.)
+/.run/

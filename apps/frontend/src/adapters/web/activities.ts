@@ -61,3 +61,37 @@ export const parseCsv = async (file: File, config: ParseConfig): Promise<ParsedC
     throw err;
   }
 };
+
+/**
+ * Parse a spreadsheet file (XLS/XLSX/XLSB/ODS) with the given configuration.
+ * Web implementation: POSTs multipart form data to /api/v1/activities/import/parse-xlsx.
+ */
+export const parseXlsx = async (file: File, config: ParseConfig): Promise<ParsedCsvResult> => {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("config", JSON.stringify(config));
+
+    const response = await fetch(`${API_PREFIX}/activities/import/parse-xlsx`, {
+      method: "POST",
+      body: formData,
+      credentials: "same-origin",
+    });
+
+    if (!response.ok) {
+      const details = await extractErrorMessage(response);
+      const fallback = `Request failed (${response.status}${response.statusText ? ` ${response.statusText}` : ""})`;
+      throw new Error(
+        details
+          ? `Failed to parse spreadsheet: ${details}`
+          : `Failed to parse spreadsheet: ${fallback}`,
+      );
+    }
+
+    const parsed = (await response.json()) as ParsedCsvResult;
+    return parsed;
+  } catch (err) {
+    logger.error("Error parsing spreadsheet file:", err);
+    throw err;
+  }
+};

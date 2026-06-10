@@ -548,6 +548,14 @@ impl ActivityServiceTrait for MockActivityService {
         wealthfolio_core::activities::parse_csv(content, config)
     }
 
+    fn parse_xlsx(
+        &self,
+        content: &[u8],
+        config: &wealthfolio_core::activities::ParseConfig,
+    ) -> CoreResult<wealthfolio_core::activities::ParsedCsvResult> {
+        wealthfolio_core::activities::parse_xlsx(content, config)
+    }
+
     async fn prepare_activities_for_save(
         &self,
         _activities: Vec<NewActivity>,

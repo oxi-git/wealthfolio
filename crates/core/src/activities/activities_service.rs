@@ -1498,6 +1498,11 @@ impl ActivityService {
     pub fn parse_csv(&self, content: &[u8], config: &ParseConfig) -> Result<ParsedCsvResult> {
         csv_parser::parse_csv(content, config)
     }
+
+    /// Parses spreadsheet (XLS/XLSX/XLSB/ODS) content with the given configuration.
+    pub fn parse_xlsx(&self, content: &[u8], config: &ParseConfig) -> Result<ParsedCsvResult> {
+        crate::activities::parse_xlsx(content, config)
+    }
 }
 
 impl ActivityService {
@@ -5270,6 +5275,14 @@ impl ActivityServiceTrait for ActivityService {
         config: &csv_parser::ParseConfig,
     ) -> Result<csv_parser::ParsedCsvResult> {
         csv_parser::parse_csv(content, config)
+    }
+
+    fn parse_xlsx(
+        &self,
+        content: &[u8],
+        config: &csv_parser::ParseConfig,
+    ) -> Result<csv_parser::ParsedCsvResult> {
+        crate::activities::parse_xlsx(content, config)
     }
 
     /// Upserts multiple activities (insert or update on conflict).

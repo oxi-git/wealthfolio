@@ -108,7 +108,7 @@ export {
   searchActivities,
   updateActivity,
 } from "../shared/activities";
-export { parseCsv } from "./activities";
+export { parseCsv, parseXlsx } from "./activities";
 
 // Goal Commands
 export {

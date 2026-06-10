@@ -7,6 +7,7 @@ mod activities_service;
 mod activities_traits;
 mod compiler;
 mod csv_parser;
+mod xlsx_parser;
 mod idempotency;
 mod import_run_model;
 mod transfer_pairs;
@@ -37,6 +38,7 @@ pub use activities_service::ActivityService;
 pub use activities_traits::{ActivityRepositoryTrait, ActivityServiceTrait};
 pub use compiler::{ActivityCompiler, DefaultActivityCompiler};
 pub use csv_parser::{parse_csv, ParseConfig, ParseError, ParsedCsvResult};
+pub use xlsx_parser::parse_xlsx;
 pub use idempotency::{
     compute_activity_idempotency_key, compute_idempotency_key, generate_manual_idempotency_key,
 };

@@ -426,6 +426,13 @@ pub trait ActivityServiceTrait: Send + Sync {
         config: &super::csv_parser::ParseConfig,
     ) -> Result<super::csv_parser::ParsedCsvResult>;
 
+    /// Parses spreadsheet (XLS/XLSX/XLSB/ODS) content with the given configuration.
+    fn parse_xlsx(
+        &self,
+        content: &[u8],
+        config: &super::csv_parser::ParseConfig,
+    ) -> Result<super::csv_parser::ParsedCsvResult>;
+
     /// Upserts multiple activities (insert or update on conflict).
     /// Used by broker sync to efficiently sync activities.
     /// Emits a single aggregated ActivitiesChanged event for all upserted activities.

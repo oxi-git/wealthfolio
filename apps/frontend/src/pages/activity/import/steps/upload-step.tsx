@@ -1,5 +1,6 @@
 import {
-  parseCsv,
+  parseCsv as parseCsvFile,
+  parseXlsx as parseXlsxFile,
   listImportTemplates,
   getAccountImportMapping,
   linkAccountTemplate,
@@ -62,6 +63,13 @@ import {
   mergeActivityMappingsForImportProfile,
   sanitizeImportMappingForProfile,
 } from "../utils/activity-import-profile";
+
+// Spreadsheet files are parsed by the Rust `parse_xlsx` command; all other files use
+// CSV parsing. Both return the same ParsedCsvResult, so the rest of the import flow is
+// format-agnostic and every existing call site can stay unchanged.
+const SPREADSHEET_FILE_RE = /\.(xlsx|xls|xlsb|ods)$/i;
+const parseCsv = (file: File, config: ParseConfig) =>
+  SPREADSHEET_FILE_RE.test(file.name) ? parseXlsxFile(file, config) : parseCsvFile(file, config);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CSV Preview Component
@@ -849,15 +857,15 @@ export function UploadStep() {
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-1.5">
             <span className="text-muted-foreground font-mono text-[10px] tabular-nums">02</span>
-            <h2 className="text-sm font-semibold">Upload CSV File</h2>
-            <HelpTooltip content="After uploading, double-check the Parse Settings below — make sure the delimiter, date format, and rows to skip match your file." />
+            <h2 className="text-sm font-semibold">Upload File</h2>
+            <HelpTooltip content="Upload a CSV or spreadsheet (XLSX/XLS) file. After uploading, double-check the Parse Settings below — make sure the delimiter, date format, and rows to skip match your file." />
           </div>
           <div className="h-[116px]">
             <FileDropzone
               file={state.file}
               onFileChange={handleFileSelect}
               isLoading={isPending}
-              accept=".csv"
+              accept=".csv,.xlsx,.xls,.xlsb,.ods"
               isValid={!hasParseErrors}
               error={parseError}
             />

@@ -80,7 +80,7 @@ export * from "../shared/accounts";
 
 // Activity Commands
 export * from "../shared/activities";
-export { parseCsv } from "./activities";
+export { parseCsv, parseXlsx } from "./activities";
 
 // Portfolio Commands
 export * from "../shared/portfolio";

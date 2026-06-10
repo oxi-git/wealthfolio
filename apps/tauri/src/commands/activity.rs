@@ -360,3 +360,23 @@ pub async fn parse_csv(
             e.to_string()
         })
 }
+
+#[tauri::command]
+pub async fn parse_xlsx(
+    content: Vec<u8>,
+    config: ParseConfig,
+    state: State<'_, Arc<ServiceContext>>,
+) -> Result<ParsedCsvResult, String> {
+    debug!(
+        "Parsing spreadsheet with {} bytes, config: {:?}",
+        content.len(),
+        config
+    );
+    state
+        .activity_service()
+        .parse_xlsx(&content, &config)
+        .map_err(|e| {
+            debug!("Spreadsheet parse error: {}", e);
+            e.to_string()
+        })
+}
