@@ -1,4 +1,9 @@
-import { importActivitySchema, importMappingSchema, parseConfigSchema } from "@/lib/schemas";
+import {
+  activityTypeInferenceSchema,
+  importActivitySchema,
+  importMappingSchema,
+  parseConfigSchema,
+} from "@/lib/schemas";
 export { ImportType } from "@/lib/schemas";
 import * as z from "zod";
 import {
@@ -373,6 +378,7 @@ export interface TransferMatchCandidate {
 }
 export type ActivityImport = z.infer<typeof importActivitySchema>;
 export type ImportMappingData = z.infer<typeof importMappingSchema>;
+export type ActivityTypeInference = z.infer<typeof activityTypeInferenceSchema>;
 export type ParseConfig = z.infer<typeof parseConfigSchema>;
 export type ImportTemplateScope = "SYSTEM" | "USER";
 

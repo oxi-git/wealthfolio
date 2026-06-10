@@ -5,7 +5,7 @@ import {
   IMPORT_REQUIRED_FIELDS,
   ImportFormat,
 } from "@/lib/constants";
-import type { Account, ImportMappingData } from "@/lib/types";
+import type { Account, ActivityTypeInference, ImportMappingData } from "@/lib/types";
 
 const ACTIVITY_SKIP = "_SKIP_";
 
@@ -121,7 +121,10 @@ export const CASH_TRANSACTION_IMPORT_PROFILE: ActivityImportProfile = {
   kind: "transaction",
   label: "Transaction",
   visibleMappingFields: TRANSACTION_MAPPING_FIELDS,
-  requiredMappingFields: [ImportFormat.DATE, ImportFormat.ACTIVITY_TYPE, ImportFormat.AMOUNT],
+  // Activity type is NOT required: when there's no type column we infer it from
+  // the amount sign / description (see getDefaultActivityTypeInference). Per-row
+  // validation still ensures every row ends with a resolved type.
+  requiredMappingFields: [ImportFormat.DATE, ImportFormat.AMOUNT],
   assetResolutionEnabled: false,
   allowedActivityTypes: CASH_ACTIVITY_TYPES,
   reviewColumns: TRANSACTION_REVIEW_COLUMNS,
@@ -137,6 +140,25 @@ export const CREDIT_CARD_TRANSACTION_IMPORT_PROFILE: ActivityImportProfile = {
     [ActivityType.INTEREST]: "Interest Charge",
   },
 };
+
+/**
+ * Default activity-type inference for transaction profiles, so a signed-amount
+ * export with no type column imports with zero configuration:
+ * cash → +DEPOSIT / −WITHDRAWAL; credit card → +CREDIT / −WITHDRAWAL.
+ * Returns undefined for investment profiles (which require explicit types).
+ */
+export function getDefaultActivityTypeInference(
+  profile?: ActivityImportProfile,
+): ActivityTypeInference | undefined {
+  if (!profile || profile.kind !== "transaction") return undefined;
+  const isCreditCard = !profile.allowedActivityTypes.includes(ActivityType.DEPOSIT);
+  return {
+    fromSign: {
+      positive: isCreditCard ? ActivityType.CREDIT : ActivityType.DEPOSIT,
+      negative: ActivityType.WITHDRAWAL,
+    },
+  };
+}
 
 export function getActivityImportProfileForAccountType(
   accountType: string | null | undefined,

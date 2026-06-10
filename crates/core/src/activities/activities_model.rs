@@ -953,6 +953,11 @@ pub struct ImportMappingData {
     /// CSV parsing configuration (delimiter, date format, etc.)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parse_config: Option<ParseConfig>,
+    /// Optional rules to infer activity type when no type column is mapped
+    /// (sign-of-amount / description keywords). Applied in the frontend draft
+    /// pipeline; kept opaque here so saved mappings round-trip without loss.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activity_type_inference: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -1096,6 +1101,8 @@ pub struct ImportMappingConfig {
     pub symbol_mapping_meta: std::collections::HashMap<String, SymbolMappingMeta>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parse_config: Option<ParseConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activity_type_inference: Option<Value>,
 }
 
 /// Config for broker activity profiles — only reusable normalization rules.
@@ -1227,6 +1234,7 @@ impl Default for ImportMappingData {
             account_mappings: std::collections::HashMap::new(),
             symbol_mapping_meta: std::collections::HashMap::new(),
             parse_config: None,
+            activity_type_inference: None,
         }
     }
 }
@@ -1266,6 +1274,7 @@ impl ImportMapping {
             account_mappings: config.account_mappings,
             symbol_mapping_meta: config.symbol_mapping_meta,
             parse_config: config.parse_config,
+            activity_type_inference: config.activity_type_inference,
         })
     }
 
@@ -1280,6 +1289,7 @@ impl ImportMapping {
             account_mappings: data.account_mappings.clone(),
             symbol_mapping_meta: data.symbol_mapping_meta.clone(),
             parse_config: data.parse_config.clone(),
+            activity_type_inference: data.activity_type_inference.clone(),
         };
 
         Ok(Self {
@@ -1339,6 +1349,8 @@ impl ImportTemplate {
             account_mappings: data.account_mappings.clone(),
             symbol_mapping_meta: data.symbol_mapping_meta.clone(),
             parse_config: data.parse_config.clone(),
+            // ImportTemplateData has no inference rules; templates don't carry them yet.
+            activity_type_inference: None,
         };
 
         Ok(Self {

@@ -1,8 +1,9 @@
 import { ACTIVITY_SUBTYPES, AccountType, ActivityType, ImportFormat } from "@/lib/constants";
-import type { ActivityImport } from "@/lib/types";
+import type { ActivityImport, ActivityTypeInference } from "@/lib/types";
 import { tryParseDate } from "@/lib/utils";
 import { isValid, parse, parseISO } from "date-fns";
 import { findMappedActivityType } from "./activity-type-mapping";
+import { detectAmountSign, inferActivityType } from "./activity-type-inference";
 import { getDateFnsPattern } from "./date-format-options";
 import { normalizeInstrumentType, splitInstrumentPrefixedSymbol } from "./instrument-type";
 import { buildImportAssetCandidateKey } from "./asset-review-utils";
@@ -15,6 +16,7 @@ import {
 import type { DraftActivity, DraftActivityStatus } from "../context";
 import {
   getAllowedActivityTypesForAccountType,
+  getDefaultActivityTypeInference,
   isTransactionImportProfile,
   type ActivityImportProfile,
 } from "./activity-import-profile";
@@ -371,6 +373,7 @@ export function createDraftActivities(
         providerSymbol?: string;
       }
     >;
+    activityTypeInference?: ActivityTypeInference;
   },
   parseConfig: {
     dateFormat: string;
@@ -443,7 +446,21 @@ export function createDraftActivities(
 
     // Parse and normalize values
     const activityDate = parseDateValue(rawDate, dateFormat);
-    const activityType = mapActivityType(rawType, activityMappings);
+    let activityType = mapActivityType(rawType, activityMappings);
+    // Fallback: when no type column maps a value, infer the type from the
+    // description keywords / amount sign (explicit rules, else profile defaults).
+    let inferredSubtype: string | undefined;
+    if (!activityType) {
+      const inferenceRules =
+        mapping.activityTypeInference ?? getDefaultActivityTypeInference(options?.importProfile);
+      const inferred = inferActivityType({
+        description: rawComment,
+        amountSign: detectAmountSign(rawAmount),
+        rules: inferenceRules,
+      });
+      activityType = inferred.activityType;
+      inferredSubtype = inferred.subtype;
+    }
     const {
       symbol: mappedSymbol,
       exchangeMic: mappedExchangeMic,
@@ -473,7 +490,9 @@ export function createDraftActivities(
     const fxRate = parseNumericValue(rawFxRate, decimalSeparator, thousandsSeparator);
     const normalizedSubtype = rawSubtype?.trim().toUpperCase();
     const subtype =
-      normalizedSubtype && normalizedSubtype !== activityType ? normalizedSubtype : undefined;
+      normalizedSubtype && normalizedSubtype !== activityType
+        ? normalizedSubtype
+        : inferredSubtype;
 
     // Resolve account ID: use CSV account mapping, or fall back to default
     let accountId = accountMappings[""] || defaultAccountId;

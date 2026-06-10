@@ -50,6 +50,34 @@ export const ImportType = {
 } as const;
 export type ImportType = (typeof ImportType)[keyof typeof ImportType];
 
+/**
+ * Rules to infer activity type when a bank export has no type column.
+ * Applied as a fallback only when label mapping yields no type:
+ * description keywords first (most specific), then the sign of the amount.
+ */
+export const activityTypeInferenceSchema = z.object({
+  /** Matched first; first rule whose `contains` substring is in the description wins */
+  fromDescription: z
+    .array(
+      z.object({
+        contains: z.string(),
+        activityType: z.string(),
+        subtype: z.string().optional(),
+      }),
+    )
+    .optional(),
+  /** Fallback: derive type from the amount's sign */
+  fromSign: z
+    .object({
+      positive: z.string().optional(),
+      negative: z.string().optional(),
+      zero: z.string().optional(),
+    })
+    .optional(),
+  /** Which mapped field to read keywords from (defaults to the comment/description field) */
+  descriptionField: z.string().optional(),
+});
+
 export const importMappingSchema = z.object({
   accountId: z.string(),
   importType: z.enum([ImportType.ACTIVITY, ImportType.HOLDINGS]).default(ImportType.ACTIVITY),
@@ -79,6 +107,8 @@ export const importMappingSchema = z.object({
     .optional(),
   /** CSV parsing configuration */
   parseConfig: parseConfigSchema.optional(),
+  /** Optional rules to infer activity type when no type column is mapped */
+  activityTypeInference: activityTypeInferenceSchema.optional(),
 });
 
 export const trackingModeSchema = z.enum(["TRANSACTIONS", "HOLDINGS", "NOT_SET"]);

@@ -456,3 +456,58 @@ describe("createDraftActivities explicit activity mapping", () => {
     expect(draft.status).toBe("valid");
   });
 });
+
+describe("createDraftActivities activity-type inference (no type column)", () => {
+  const cashProfile = getActivityImportProfileForAccountType(AccountType.CASH);
+  const noTypeHeaders = [
+    ImportFormat.DATE,
+    ImportFormat.AMOUNT,
+    ImportFormat.CURRENCY,
+    ImportFormat.COMMENT,
+  ];
+  const noTypeMapping = {
+    ...baseMapping,
+    fieldMappings: {
+      [ImportFormat.DATE]: ImportFormat.DATE,
+      [ImportFormat.AMOUNT]: ImportFormat.AMOUNT,
+      [ImportFormat.CURRENCY]: ImportFormat.CURRENCY,
+      [ImportFormat.COMMENT]: ImportFormat.COMMENT,
+    },
+  };
+
+  function draftNoType(
+    row: string[],
+    activityTypeInference?: Record<string, unknown>,
+  ) {
+    const [draft] = createDraftActivities(
+      [row],
+      noTypeHeaders,
+      activityTypeInference ? { ...noTypeMapping, activityTypeInference } : noTypeMapping,
+      parseConfig,
+      "account-1",
+      undefined,
+      undefined,
+      { importProfile: cashProfile },
+    );
+    expect(draft).toBeDefined();
+    return draft;
+  }
+
+  it("infers DEPOSIT/WITHDRAWAL from the amount sign using the cash profile default", () => {
+    const deposit = draftNoType(["2026-05-01", "2500", "USD", "PAYROLL"]);
+    expect(deposit.activityType).toBe(ActivityType.DEPOSIT);
+    expect(deposit.status).toBe("valid");
+
+    const withdrawal = draftNoType(["2026-05-02", "-45.00", "USD", "COFFEE"]);
+    expect(withdrawal.activityType).toBe(ActivityType.WITHDRAWAL);
+    expect(withdrawal.status).toBe("valid");
+  });
+
+  it("prefers an explicit description rule over the sign default", () => {
+    // Positive amount would default to DEPOSIT, but the description rule wins.
+    const draft = draftNoType(["2026-05-03", "1200", "USD", "ACME RENT"], {
+      fromDescription: [{ contains: "RENT", activityType: ActivityType.WITHDRAWAL }],
+    });
+    expect(draft.activityType).toBe(ActivityType.WITHDRAWAL);
+  });
+});

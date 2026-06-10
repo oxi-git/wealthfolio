@@ -29,11 +29,9 @@ describe("activity import profiles", () => {
     expect(cash.assetResolutionEnabled).toBe(false);
     expect(creditCard.assetResolutionEnabled).toBe(false);
     expect(cash.visibleMappingFields).not.toContain(ImportFormat.SYMBOL);
-    expect(creditCard.requiredMappingFields).toEqual([
-      ImportFormat.DATE,
-      ImportFormat.ACTIVITY_TYPE,
-      ImportFormat.AMOUNT,
-    ]);
+    // Activity type is no longer required for transaction imports — it is inferred
+    // from the amount sign / description when no type column is mapped.
+    expect(creditCard.requiredMappingFields).toEqual([ImportFormat.DATE, ImportFormat.AMOUNT]);
   });
 
   it("limits credit card imports to card transaction types", () => {
