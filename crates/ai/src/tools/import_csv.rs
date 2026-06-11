@@ -385,7 +385,7 @@ const SUBTYPE_PATTERNS: &[&str] = &[
 // Helpers
 // ============================================================================
 
-fn is_transaction_account_type(account_type: Option<&str>) -> bool {
+pub(crate) fn is_transaction_account_type(account_type: Option<&str>) -> bool {
     matches!(
         account_type,
         Some(account_types::CASH) | Some(account_types::CREDIT_CARD)
@@ -411,7 +411,7 @@ fn header_matches_patterns(header: &str, patterns: &[&str]) -> bool {
 
 /// Auto-detect field mappings from CSV headers, with a transaction-account
 /// profile that avoids treating merchant/payee columns as investment symbols.
-fn auto_detect_field_mapping_values(
+pub(crate) fn auto_detect_field_mapping_values(
     headers: &[String],
     is_transaction_account: bool,
 ) -> HashMap<String, FieldMappingValue> {
@@ -657,7 +657,7 @@ fn default_transaction_activity_mappings(
 
 /// Merge LLM-provided activity mappings on top of the defaults. LLM entries
 /// win on conflict, but defaults fill in anything the LLM omitted.
-fn merge_activity_mappings(
+pub(crate) fn merge_activity_mappings(
     llm: Option<HashMap<String, Vec<String>>>,
     account_type: Option<&str>,
 ) -> HashMap<String, Vec<String>> {
@@ -701,7 +701,7 @@ fn merge_activity_mappings(
 
 /// Estimate mapping confidence from how many of the "core" fields were mapped.
 /// Core = date + activityType + symbol + (quantity OR amount) + (unitPrice OR amount).
-fn estimate_confidence(
+pub(crate) fn estimate_confidence(
     mapping: &ImportMappingData,
     is_transaction_account: bool,
 ) -> MappingConfidence {
@@ -780,7 +780,7 @@ fn sanitize_field_mappings_for_account(
         .collect()
 }
 
-fn sanitize_mapping_for_account(
+pub(crate) fn sanitize_mapping_for_account(
     mut mapping: ImportMappingData,
     account_type: Option<&str>,
 ) -> ImportMappingData {
@@ -816,7 +816,7 @@ fn sanitize_mapping_for_account(
     mapping
 }
 
-fn sanitize_mapping_accounts(
+pub(crate) fn sanitize_mapping_accounts(
     mut mapping: ImportMappingData,
     accounts: &[Account],
 ) -> ImportMappingData {

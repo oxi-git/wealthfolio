@@ -96,6 +96,7 @@ export {
   linkAccountTemplate,
   linkTransferActivities,
   unlinkTransferActivities,
+  suggestImportMapping,
   getActivities,
   importActivities,
   listImportTemplates,

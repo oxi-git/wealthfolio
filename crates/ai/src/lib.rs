@@ -63,6 +63,7 @@
 pub mod chat;
 pub mod env;
 pub mod error;
+pub mod import_suggest;
 #[cfg(test)]
 pub mod eval;
 #[cfg(feature = "test-utils")]
@@ -77,6 +78,9 @@ pub mod stream_hook;
 pub mod title_generator;
 pub mod tools;
 pub mod types;
+
+pub use import_suggest::{suggest_import_mapping, SuggestImportMappingRequest};
+pub use tools::import_csv::ImportCsvMappingOutput;
 
 /// The chat agent's system prompt, baked at compile time. Exposed for
 /// integration tests in `tests/system_prompt.rs` to assert content invariants.

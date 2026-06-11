@@ -384,6 +384,15 @@ impl<E: AiEnvironment + 'static> ChatService<E> {
         &self.env
     }
 
+    /// One-shot (non-streaming) AI suggestion for CSV import column mappings.
+    /// Returns a reviewable proposal; never validates or imports.
+    pub async fn suggest_import_mapping(
+        &self,
+        request: crate::import_suggest::SuggestImportMappingRequest,
+    ) -> Result<crate::tools::import_csv::ImportCsvMappingOutput, AiError> {
+        crate::import_suggest::suggest_import_mapping(Arc::clone(&self.env), request).await
+    }
+
     /// Update a tool result in a message by merging a patch into the result data.
     ///
     /// This is used by the frontend to persist submission state for mutation tools

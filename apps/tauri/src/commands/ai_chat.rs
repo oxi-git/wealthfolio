@@ -8,8 +8,8 @@ use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 use tauri::{ipc::Channel, State};
 use wealthfolio_ai::{
-    AiError, AiStreamEvent, ChatMessage, ChatThread, ListThreadsRequest, SendMessageRequest,
-    ThreadPage,
+    AiError, AiStreamEvent, ChatMessage, ChatThread, ImportCsvMappingOutput, ListThreadsRequest,
+    SendMessageRequest, SuggestImportMappingRequest, ThreadPage,
 };
 
 use crate::context::ServiceContext;
@@ -80,6 +80,19 @@ pub async fn list_ai_threads(
     };
     let page = service.list_threads_paginated(&request)?;
     Ok(page)
+}
+
+/// One-shot AI suggestion for CSV import column mappings (non-streaming).
+#[tauri::command]
+pub async fn suggest_import_mapping(
+    context: State<'_, Arc<ServiceContext>>,
+    request: SuggestImportMappingRequest,
+) -> CommandResult<ImportCsvMappingOutput> {
+    let result = context
+        .ai_chat_service()
+        .suggest_import_mapping(request)
+        .await?;
+    Ok(result)
 }
 
 /// Get a single chat thread by ID.

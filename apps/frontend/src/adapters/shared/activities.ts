@@ -1,5 +1,6 @@
 // Activity Commands
 import { ImportType } from "@/lib/types";
+import type { ImportCsvMappingOutput } from "@/features/ai-assistant/types";
 import type {
   Activity,
   ActivityBulkMutationRequest,
@@ -216,6 +217,25 @@ export const unlinkTransferActivities = async (
     });
   } catch (err) {
     logger.error("Error unlinking transfer activities.");
+    throw err;
+  }
+};
+
+/**
+ * One-shot AI suggestion for CSV import column mappings. Returns a proposal
+ * (field/activity/symbol mappings, parse config, activityType inference) for the
+ * wizard to merge and let the user review/edit. Never imports.
+ */
+export const suggestImportMapping = async (request: {
+  csvContent: string;
+  accountId?: string;
+  providerId?: string;
+  modelId?: string;
+}): Promise<ImportCsvMappingOutput> => {
+  try {
+    return await invoke<ImportCsvMappingOutput>("suggest_import_mapping", { request });
+  } catch (err) {
+    logger.error("Error suggesting import mapping.");
     throw err;
   }
 };

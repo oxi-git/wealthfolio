@@ -18,8 +18,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::main_lib::AppState;
 use wealthfolio_ai::{
-    AiError, AiStreamEvent, ChatMessage, ChatThread, ListThreadsRequest, SendMessageRequest,
-    ThreadPage,
+    AiError, AiStreamEvent, ChatMessage, ChatThread, ImportCsvMappingOutput, ListThreadsRequest,
+    SendMessageRequest, SuggestImportMappingRequest, ThreadPage,
 };
 
 // ============================================================================
@@ -351,4 +351,18 @@ pub fn router() -> Router<Arc<AppState>> {
         // Tag management
         .route("/ai/threads/{id}/tags", get(get_tags).post(add_tag))
         .route("/ai/threads/{id}/tags/{tag}", delete(remove_tag))
+        // One-shot import-mapping suggestion
+        .route("/ai/import/suggest-mapping", post(suggest_import_mapping))
+}
+
+async fn suggest_import_mapping(
+    State(state): State<Arc<AppState>>,
+    Json(request): Json<SuggestImportMappingRequest>,
+) -> Result<Json<ImportCsvMappingOutput>, AiChatError> {
+    let result = state
+        .ai_chat_service
+        .suggest_import_mapping(request)
+        .await
+        .map_err(AiChatError::Ai)?;
+    Ok(Json(result))
 }

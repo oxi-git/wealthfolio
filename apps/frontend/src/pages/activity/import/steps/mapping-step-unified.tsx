@@ -5,7 +5,9 @@ import {
   listImportTemplates,
   parseCsv,
   saveImportTemplate,
+  suggestImportMapping,
 } from "@/adapters";
+import { toast } from "sonner";
 import { Button } from "@wealthfolio/ui/components/ui/button";
 import { CardContent } from "@wealthfolio/ui/components/ui/card";
 import { Icons } from "@wealthfolio/ui/components/ui/icons";
@@ -57,6 +59,7 @@ export function MappingStepUnified() {
   const queryClient = useQueryClient();
   const [templateName, setTemplateName] = useState(mapping?.name ?? "");
   const [templateError, setTemplateError] = useState<string | null>(null);
+  const [isAskingAi, setIsAskingAi] = useState(false);
 
   // Fetch accounts
   const { data: accounts = [] } = useQuery<Account[], Error>({
@@ -624,6 +627,65 @@ export function MappingStepUnified() {
     ],
   );
 
+  // Ask the configured AI to propose a mapping from the raw file, then merge it
+  // into the (still user-editable) mapping — same path as applyTemplate.
+  const handleAskAi = useCallback(async () => {
+    if (!state.file) return;
+    setIsAskingAi(true);
+    setTemplateError(null);
+    try {
+      const csvContent = await state.file.text();
+      const result = await suggestImportMapping({
+        csvContent,
+        accountId: accountId || undefined,
+      });
+      const applied = result.appliedMapping;
+      const nextParseConfig = {
+        ...state.parseConfig,
+        ...(result.parseConfig ?? {}),
+      } as typeof state.parseConfig;
+      dispatch(setParseConfig(nextParseConfig));
+      updateMapping(
+        sanitizeImportMappingForProfile(
+          {
+            ...localMapping,
+            accountId: accountId || localMapping.accountId || "",
+            fieldMappings: computeFieldMappings(headers, applied.fieldMappings, importProfile),
+            activityMappings: isTransactionImportProfile(importProfile)
+              ? mergeActivityMappingsForImportProfile(
+                  applied.activityMappings ?? localMapping.activityMappings,
+                  importProfile,
+                )
+              : { ...localMapping.activityMappings, ...(applied.activityMappings ?? {}) },
+            symbolMappings: { ...localMapping.symbolMappings, ...(applied.symbolMappings ?? {}) },
+            activityTypeInference:
+              applied.activityTypeInference ?? localMapping.activityTypeInference,
+            parseConfig: nextParseConfig,
+          },
+          importProfile,
+        ),
+      );
+      toast.success("AI suggested a mapping", {
+        description: `Confidence: ${result.mappingConfidence?.toLowerCase?.() ?? "—"}. Review the columns below before continuing.`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "AI mapping suggestion failed";
+      setTemplateError(message);
+      toast.error("AI mapping failed", { description: message });
+    } finally {
+      setIsAskingAi(false);
+    }
+  }, [
+    state.file,
+    state.parseConfig,
+    accountId,
+    localMapping,
+    headers,
+    importProfile,
+    dispatch,
+    updateMapping,
+  ]);
+
   const buildTemplatePayload = useCallback(
     (id: string): ImportTemplateData => {
       const mappingToSave = isTransactionImportProfile(importProfile)
@@ -732,6 +794,15 @@ export function MappingStepUnified() {
           </div>
 
           <div className="flex flex-wrap items-end gap-2">
+            <Button
+              variant="outline"
+              onClick={handleAskAi}
+              disabled={isAskingAi || !state.file}
+              title="Use AI to suggest column mappings, activity types, and tickers"
+            >
+              {isAskingAi ? <Icons.Spinner className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {isAskingAi ? "Asking AI…" : "Ask AI"}
+            </Button>
             <Button
               onClick={handleSaveTemplate}
               disabled={saveTemplateMutation.isPending || templateName.trim() === ""}
