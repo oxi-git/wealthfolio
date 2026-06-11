@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ActivityDataGrid } from "./components/activity-data-grid/activity-data-grid";
+import { InternalTransferDetector } from "./components/internal-transfer-detector";
 import { ActivityDeleteModal } from "./components/activity-delete-modal";
 import { ActivityForm } from "./components/activity-form";
 import { ActivityMobileControls } from "./components/activity-mobile-controls";
@@ -737,6 +738,8 @@ const ActivityPage = () => {
           }
         />
       )}
+
+      <InternalTransferDetector />
 
       {isCompactTableViewport ? (
         <ActivityTableMobile

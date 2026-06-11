@@ -2,6 +2,7 @@
 import { ImportType } from "@/lib/types";
 import type {
   Activity,
+  AutoDetectResult,
   ActivityBulkMutationRequest,
   ActivityBulkMutationResult,
   ActivityCreate,
@@ -216,6 +217,24 @@ export const unlinkTransferActivities = async (
     });
   } catch (err) {
     logger.error("Error unlinking transfer activities.");
+    throw err;
+  }
+};
+
+/**
+ * Detect internal transfers among unlinked cash activities. Auto-links
+ * high-confidence pairs and returns the looser ones for user review.
+ * `windowDays` overrides the default collision window (±5 days).
+ */
+export const autoDetectInternalTransfers = async (
+  windowDays?: number,
+): Promise<AutoDetectResult> => {
+  try {
+    return await invoke<AutoDetectResult>("auto_detect_internal_transfers", {
+      windowDays: windowDays ?? null,
+    });
+  } catch (err) {
+    logger.error("Error auto-detecting internal transfers.");
     throw err;
   }
 };

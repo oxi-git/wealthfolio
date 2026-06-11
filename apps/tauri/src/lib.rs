@@ -416,6 +416,7 @@ pub fn run() {
             commands::activity::find_transfer_match_candidates,
             commands::activity::save_internal_transfer_pair,
             commands::activity::link_transfer_activities,
+            commands::activity::auto_detect_internal_transfers,
             commands::activity::unlink_transfer_activities,
             commands::activity::check_activities_import,
             commands::activity::preview_import_assets,

@@ -6,10 +6,11 @@ use log::debug;
 use tauri::State;
 use wealthfolio_core::activities::{
     Activity, ActivityBulkMutationRequest, ActivityBulkMutationResult, ActivityImport,
-    ActivitySearchResponse, ActivityUpdate, ImportActivitiesResult, ImportAssetCandidate,
-    ImportAssetPreviewItem, ImportMappingData, ImportTemplateData, InternalTransferPairRequest,
-    InternalTransferPairResponse, NewActivity, ParseConfig, ParsedCsvResult, Sort,
-    TransferMatchCandidate, TransferMatchCandidateRequest,
+    ActivitySearchResponse, ActivityUpdate, AutoDetectResult, ImportActivitiesResult,
+    ImportAssetCandidate, ImportAssetPreviewItem, ImportMappingData, ImportTemplateData,
+    InternalTransferPairRequest, InternalTransferPairResponse, NewActivity, ParseConfig,
+    ParsedCsvResult, Sort, TransferDetectionConfig, TransferMatchCandidate,
+    TransferMatchCandidateRequest,
 };
 use wealthfolio_core::health::HealthServiceTrait;
 use wealthfolio_core::utils::time_utils::{
@@ -164,6 +165,25 @@ pub async fn link_transfer_activities(
         .map_err(|e| e.to_string())?;
     state.health_service().clear_cache().await;
     Ok(pair)
+}
+
+#[tauri::command]
+pub async fn auto_detect_internal_transfers(
+    window_days: Option<i64>,
+    state: State<'_, Arc<ServiceContext>>,
+) -> Result<AutoDetectResult, String> {
+    debug!("Auto-detecting internal transfers...");
+    let config = window_days
+        .map(|days| TransferDetectionConfig {
+            window_days: days,
+            ..Default::default()
+        })
+        .unwrap_or_default();
+    state
+        .activity_service()
+        .auto_detect_internal_transfers(config)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

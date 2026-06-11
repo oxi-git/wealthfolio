@@ -357,6 +357,28 @@ export interface InternalTransferPairResponse {
   transferIn: Activity;
 }
 
+export type TransferMatchConfidence = "high" | "needsReview";
+
+/** A detected internal-transfer pair that needs user review before linking. */
+export interface DetectedTransferCandidate {
+  transferOutId: string;
+  transferInId: string;
+  confidence: TransferMatchConfidence;
+  fromAccountId: string;
+  toAccountId: string;
+  outAmount: string | null;
+  inAmount: string | null;
+  currency: string;
+  outDate: string;
+  inDate: string;
+}
+
+/** Result of an internal-transfer auto-detect run. */
+export interface AutoDetectResult {
+  autoLinked: number;
+  needsReview: DetectedTransferCandidate[];
+}
+
 export interface TransferMatchCandidateRequest {
   activityId: string;
   windowDays?: number;

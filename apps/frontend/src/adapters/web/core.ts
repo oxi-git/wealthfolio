@@ -111,6 +111,7 @@ export const COMMANDS: CommandMap = {
   save_internal_transfer_pair: { method: "POST", path: "/activities/transfer-pair" },
   link_transfer_activities: { method: "POST", path: "/activities/link" },
   unlink_transfer_activities: { method: "POST", path: "/activities/unlink" },
+  auto_detect_internal_transfers: { method: "POST", path: "/activities/detect-transfers" },
   // Activity import
   check_activities_import: { method: "POST", path: "/activities/import/check" },
   preview_import_assets: { method: "POST", path: "/activities/import/assets/preview" },
@@ -850,6 +851,11 @@ export const invoke = async <T>(command: string, payload?: Record<string, unknow
         activityBId: string;
       };
       body = JSON.stringify({ activityAId, activityBId });
+      break;
+    }
+    case "auto_detect_internal_transfers": {
+      // payload is { windowDays?: number | null }
+      body = JSON.stringify(payload ?? {});
       break;
     }
     case "check_activities_import":

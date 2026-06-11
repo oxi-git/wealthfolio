@@ -9,10 +9,10 @@ use axum::{
 };
 use wealthfolio_core::activities::{
     import_type, Activity, ActivityBulkMutationRequest, ActivityBulkMutationResult, ActivityImport,
-    ActivitySearchResponse, ActivityUpdate, ImportActivitiesResult, ImportAssetCandidate,
-    ImportAssetPreviewItem, ImportMappingData, ImportTemplateData, InternalTransferPairRequest,
-    InternalTransferPairResponse, NewActivity, ParseConfig, ParsedCsvResult,
-    TransferMatchCandidate, TransferMatchCandidateRequest,
+    ActivitySearchResponse, ActivityUpdate, AutoDetectResult, ImportActivitiesResult,
+    ImportAssetCandidate, ImportAssetPreviewItem, ImportMappingData, ImportTemplateData,
+    InternalTransferPairRequest, InternalTransferPairResponse, NewActivity, ParseConfig,
+    ParsedCsvResult, TransferDetectionConfig, TransferMatchCandidate, TransferMatchCandidateRequest,
 };
 use wealthfolio_core::utils::time_utils::{
     local_date_range_utc_bounds, parse_user_timezone_or_default,
@@ -210,6 +210,31 @@ async fn unlink_transfer_activities(
     state.health_service.clear_cache().await;
     // Domain events handle portfolio recalculation
     Ok(Json(pair))
+}
+
+#[derive(serde::Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct AutoDetectTransfersBody {
+    #[serde(default)]
+    window_days: Option<i64>,
+}
+
+async fn auto_detect_internal_transfers(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<AutoDetectTransfersBody>,
+) -> ApiResult<Json<AutoDetectResult>> {
+    let config = body
+        .window_days
+        .map(|days| TransferDetectionConfig {
+            window_days: days,
+            ..Default::default()
+        })
+        .unwrap_or_default();
+    let result = state
+        .activity_service
+        .auto_detect_internal_transfers(config)
+        .await?;
+    Ok(Json(result))
 }
 
 #[derive(serde::Deserialize)]
@@ -450,6 +475,10 @@ pub fn router() -> Router<Arc<AppState>> {
         )
         .route("/activities/link", post(link_transfer_activities))
         .route("/activities/unlink", post(unlink_transfer_activities))
+        .route(
+            "/activities/detect-transfers",
+            post(auto_detect_internal_transfers),
+        )
         .route("/activities/import/check", post(check_activities_import))
         .route(
             "/activities/import/assets/preview",

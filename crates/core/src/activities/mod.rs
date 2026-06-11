@@ -9,6 +9,7 @@ mod compiler;
 mod csv_parser;
 mod idempotency;
 mod import_run_model;
+mod transfer_detection;
 mod transfer_pairs;
 
 #[cfg(test)]
@@ -24,6 +25,7 @@ pub use activities_model::{
     into_field_mapping_values, normalize_context_kind_value, parse_decimal_string_tolerant,
     Activity, ActivityBulkIdentifierMapping, ActivityBulkMutationError,
     ActivityBulkMutationRequest, ActivityBulkMutationResult, ActivityDetails, ActivityImport,
+    AutoDetectResult, DetectedTransferCandidate,
     ActivitySearchResponse, ActivitySearchResponseMeta, ActivityStatus, ActivityType,
     ActivityUpdate, ActivityUpsert, AssetResolutionInput, BrokerActivityProfileConfig,
     BrokerProfileScope, BrokerSyncProfileData, BulkUpsertResult, FieldMappingValue,
@@ -43,5 +45,8 @@ pub use idempotency::{
 pub use import_run_model::{
     ImportRun, ImportRunMode, ImportRunRepositoryTrait, ImportRunStatus, ImportRunSummary,
     ImportRunType, ReviewMode,
+};
+pub use transfer_detection::{
+    detect_internal_transfers, DetectedTransfer, TransferDetectionConfig, TransferMatchConfidence,
 };
 pub use transfer_pairs::{InvalidTransferGroup, TransferPair, TransferPairResolution};

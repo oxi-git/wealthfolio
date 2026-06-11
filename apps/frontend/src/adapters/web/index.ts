@@ -96,6 +96,7 @@ export {
   linkAccountTemplate,
   linkTransferActivities,
   unlinkTransferActivities,
+  autoDetectInternalTransfers,
   getActivities,
   importActivities,
   listImportTemplates,

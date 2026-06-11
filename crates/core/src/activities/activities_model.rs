@@ -660,6 +660,36 @@ pub struct InternalTransferPairResponse {
     pub transfer_in: Activity,
 }
 
+/// A detected internal-transfer pair that needs the user's review before linking
+/// (looser than an auto-linked High-confidence match). Carries enough to render a
+/// review row without a second lookup.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DetectedTransferCandidate {
+    pub transfer_out_id: String,
+    pub transfer_in_id: String,
+    pub confidence: crate::activities::TransferMatchConfidence,
+    pub from_account_id: String,
+    pub to_account_id: String,
+    #[serde(with = "optional_decimal_format")]
+    pub out_amount: Option<Decimal>,
+    #[serde(with = "optional_decimal_format")]
+    pub in_amount: Option<Decimal>,
+    pub currency: String,
+    /// RFC3339 timestamps of each leg.
+    pub out_date: String,
+    pub in_date: String,
+}
+
+/// Result of an internal-transfer auto-detect run: how many High-confidence pairs
+/// were auto-linked, plus the looser pairs left for the user to review.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoDetectResult {
+    pub auto_linked: u32,
+    pub needs_review: Vec<DetectedTransferCandidate>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TransferMatchCandidateRequest {

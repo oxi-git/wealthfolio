@@ -374,6 +374,13 @@ pub trait ActivityServiceTrait: Send + Sync {
         activity_a_id: String,
         activity_b_id: String,
     ) -> Result<(Activity, Activity)>;
+    /// Detects internal transfers among unlinked cash legs, auto-links
+    /// high-confidence pairs (shared `source_group_id`), and returns the looser
+    /// pairs for user review.
+    async fn auto_detect_internal_transfers(
+        &self,
+        config: super::TransferDetectionConfig,
+    ) -> Result<AutoDetectResult>;
     async fn unlink_transfer_activities(
         &self,
         activity_a_id: String,

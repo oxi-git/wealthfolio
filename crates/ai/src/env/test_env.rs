@@ -496,6 +496,13 @@ impl ActivityServiceTrait for MockActivityService {
         unimplemented!("MockActivityService::link_transfer_activities")
     }
 
+    async fn auto_detect_internal_transfers(
+        &self,
+        _config: wealthfolio_core::activities::TransferDetectionConfig,
+    ) -> CoreResult<wealthfolio_core::activities::AutoDetectResult> {
+        unimplemented!("MockActivityService::auto_detect_internal_transfers")
+    }
+
     async fn unlink_transfer_activities(
         &self,
         _activity_a_id: String,

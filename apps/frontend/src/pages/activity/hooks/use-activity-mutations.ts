@@ -1,4 +1,5 @@
 import {
+  autoDetectInternalTransfers,
   createActivity,
   deleteActivity,
   linkTransferActivities,
@@ -16,6 +17,7 @@ import {
   ActivityCreate,
   ActivityDetails,
   ActivityUpdate,
+  AutoDetectResult,
   InternalTransferPairRequest,
   InternalTransferPairResponse,
 } from "@/lib/types";
@@ -323,6 +325,29 @@ export function useActivityMutations(
     },
   });
 
+  const detectInternalTransfersMutation = useMutation({
+    mutationFn: (windowDays?: number) => autoDetectInternalTransfers(windowDays),
+    onSuccess: (result: AutoDetectResult) => {
+      queryClient.invalidateQueries();
+      const { autoLinked, needsReview } = result;
+      toast.success(
+        autoLinked > 0
+          ? `Auto-linked ${autoLinked} internal transfer${autoLinked === 1 ? "" : "s"}`
+          : "No high-confidence transfers found",
+        {
+          description:
+            needsReview.length > 0
+              ? `${needsReview.length} pair${needsReview.length === 1 ? "" : "s"} need your review.`
+              : undefined,
+        },
+      );
+    },
+    onError: (error: string) => {
+      logger.error(`Error detecting internal transfers: ${String(error)}`);
+      toast.error("Failed to detect transfers", { description: String(error) });
+    },
+  });
+
   const duplicateActivity = async (activityToDuplicate: ActivityDetails) => {
     const {
       id: _id,
@@ -451,5 +476,6 @@ export function useActivityMutations(
     saveInternalTransferPairMutation,
     linkTransferActivitiesMutation,
     unlinkTransferActivitiesMutation,
+    detectInternalTransfersMutation,
   };
 }

@@ -18,6 +18,7 @@ use crate::activities::idempotency::compute_idempotency_key;
 use crate::activities::{
     ActivityRepositoryTrait, ActivityServiceTrait, TransferPair, TransferPairResolution,
 };
+use crate::activities::{detect_internal_transfers, TransferDetectionConfig, TransferMatchConfidence};
 use crate::activities::{
     ImportRun, ImportRunMode, ImportRunRepositoryTrait, ImportRunSummary, ImportRunType, ReviewMode,
 };
@@ -4084,6 +4085,69 @@ impl ActivityServiceTrait for ActivityService {
         Ok((transfer_in, transfer_out))
     }
 
+    async fn auto_detect_internal_transfers(
+        &self,
+        config: TransferDetectionConfig,
+    ) -> Result<AutoDetectResult> {
+        let activities = self.get_activities()?;
+        let detected = detect_internal_transfers(&activities, &config);
+
+        let by_id: HashMap<&str, &Activity> =
+            activities.iter().map(|a| (a.id.as_str(), a)).collect();
+
+        let mut auto_linked = 0u32;
+        let mut needs_review = Vec::new();
+        for d in detected {
+            match d.confidence {
+                // High confidence (same-day, exact amount) → link automatically,
+                // reusing the existing pairing path (shared source_group_id +
+                // internal-transfer marker + ActivitiesChanged event).
+                TransferMatchConfidence::High => {
+                    match self
+                        .link_transfer_activities(
+                            d.transfer_out_id.clone(),
+                            d.transfer_in_id.clone(),
+                        )
+                        .await
+                    {
+                        Ok(_) => auto_linked += 1,
+                        Err(e) => log::warn!(
+                            "auto-link of transfer {} / {} failed: {}",
+                            d.transfer_out_id,
+                            d.transfer_in_id,
+                            e
+                        ),
+                    }
+                }
+                // Looser matches are surfaced for the user to confirm.
+                TransferMatchConfidence::NeedsReview => {
+                    if let (Some(out), Some(inn)) = (
+                        by_id.get(d.transfer_out_id.as_str()),
+                        by_id.get(d.transfer_in_id.as_str()),
+                    ) {
+                        needs_review.push(DetectedTransferCandidate {
+                            transfer_out_id: d.transfer_out_id.clone(),
+                            transfer_in_id: d.transfer_in_id.clone(),
+                            confidence: d.confidence,
+                            from_account_id: out.account_id.clone(),
+                            to_account_id: inn.account_id.clone(),
+                            out_amount: out.amount,
+                            in_amount: inn.amount,
+                            currency: out.currency.clone(),
+                            out_date: out.activity_date.to_rfc3339(),
+                            in_date: inn.activity_date.to_rfc3339(),
+                        });
+                    }
+                }
+            }
+        }
+
+        Ok(AutoDetectResult {
+            auto_linked,
+            needs_review,
+        })
+    }
+
     async fn unlink_transfer_activities(
         &self,
         activity_a_id: String,
@@ -5018,6 +5082,14 @@ impl ActivityServiceTrait for ActivityService {
         // ── 11. Emit events + build ordered result ────────────────────────────
         if inserted_count > 0 {
             self.emit_activities_changed(account_ids, asset_ids, currencies, earliest_at);
+            // Best-effort: auto-link high-confidence internal transfers introduced by
+            // this import so they don't inflate spending. Never fail the import on it.
+            if let Err(e) = self
+                .auto_detect_internal_transfers(TransferDetectionConfig::default())
+                .await
+            {
+                log::warn!("post-import internal-transfer detection failed: {}", e);
+            }
         }
 
         for (idx, activity) in import_activities_indexed {
